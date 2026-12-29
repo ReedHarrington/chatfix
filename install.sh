@@ -4,7 +4,7 @@
 #   --no-start   build and copy the files only
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION=8       # raise with every code change: macOS ties the keyboard permission to one build
+VERSION=9
 stop() { echo "ChatFix was not installed: $1" >&2; exit 1; }
 
 [ "$(uname -m)" = arm64 ] || stop "it needs a Mac with an Apple chip (M1 or later)."
@@ -20,12 +20,15 @@ echo "Building (about a minute)..."
 rm -rf build; mkdir -p build/ChatFix.app/Contents/MacOS
 swiftc -O -target arm64-apple-macos26.0 -o build/ChatFix.app/Contents/MacOS/ChatFix main.swift sentence.swift feedback.swift \
     || stop "the build failed. Updating Apple's command line tools in Software Update usually fixes this."
+# macOS ties the keyboard permission to one exact build. An ID per build gives a changed
+# build its own switch in System Settings, not an old one that looks on but does nothing.
+build=$(shasum -a 256 build/ChatFix.app/Contents/MacOS/ChatFix | cut -c1-8)
 cat > build/ChatFix.app/Contents/Info.plist <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
     <key>CFBundleExecutable</key><string>ChatFix</string>
-    <key>CFBundleIdentifier</key><string>com.local.chatfix.v$VERSION</string>
+    <key>CFBundleIdentifier</key><string>com.local.chatfix.b$build</string>
     <key>CFBundleName</key><string>ChatFix</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$VERSION</string>
@@ -62,3 +65,4 @@ launchctl print "gui/$UID/local.chatfix" >/dev/null 2>&1 || stop "the files are 
 echo "ChatFix is running (Abc in the menu bar)."
 echo "Last step: System Settings > Privacy & Security > Accessibility"
 echo "(called \"Device Control and Data Access\" on newer systems): turn on ChatFix."
+echo "If ChatFix is listed more than once, the ones already on are old: turn on the one that is off."
