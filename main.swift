@@ -7,9 +7,11 @@ import AppKit
 import ApplicationServices
 
 #if TESTING
+let settings = UserDefaults(suiteName: "local.chatfix.test")!
 let claudeID = "com.local.chatfix.testbox", notchID = "com.local.chatfix.testnotch"
 let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["CHATFIX_DIR"]!)     // never the real one
 #else
+let settings = UserDefaults(suiteName: "local.chatfix")!        // shared by all builds, whose IDs differ
 let claudeID = "com.anthropic.claudefordesktop", notchID = "local.notchhub"
 let folder = FileManager.default.homeDirectoryForCurrentUser
     .appendingPathComponent("Library/Application Support/ChatFix")
@@ -162,7 +164,7 @@ func log(_ s: String) { print("\(ISO8601DateFormatter().string(from: Date())) \(
 var token = ""
 var known = true                    // false when the caret may be inside a word
 var paused = false
-var sentencesOn = UserDefaults.standard.object(forKey: "sentences") as? Bool ?? true
+var sentencesOn = settings.object(forKey: "sentences") as? Bool ?? true
 // Text typed since the caret was last at a known place: as it now reads in the
 // chat box, and as the user typed it before any fixes.
 var line = "", raw = ""
@@ -474,11 +476,13 @@ final class App: NSObject, NSApplicationDelegate {
     let sentenceItem = NSMenuItem(title: "Fix whole sentences", action: #selector(toggleSentences), keyEquivalent: "")
     func applicationDidFinishLaunching(_ n: Notification) {
         item.button?.title = "Abc"
+        showIcon(!settings.bool(forKey: "hideIcon"))
         let m = NSMenu()
         sentenceItem.state = sentencesOn ? .on : .off
         for i in [pauseItem, sentenceItem,
                   NSMenuItem(title: "Words to leave alone…", action: #selector(words), keyEquivalent: ""),
                   NSMenuItem(title: "Messages I marked wrong…", action: #selector(wrong), keyEquivalent: ""),
+                  NSMenuItem(title: "Hide this icon", action: #selector(hideIcon), keyEquivalent: ""),
                   NSMenuItem(title: "Quit ChatFix", action: #selector(quit), keyEquivalent: "")] { i.target = self; m.addItem(i) }
         item.menu = m
         flash = { [item] note in
@@ -507,9 +511,13 @@ final class App: NSObject, NSApplicationDelegate {
         reloadIgnored()
     }
     @objc func toggleSentences() {
-        sentencesOn.toggle(); UserDefaults.standard.set(sentencesOn, forKey: "sentences")
+        sentencesOn.toggle(); settings.set(sentencesOn, forKey: "sentences")
         sentenceItem.state = sentencesOn ? .on : .off
     }
+    func showIcon(_ on: Bool) { settings.set(!on, forKey: "hideIcon"); item.isVisible = on }
+    @objc func hideIcon() { showIcon(false) }
+    /// Opening ChatFix again from Applications brings a hidden icon back.
+    func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows: Bool) -> Bool { showIcon(true); return false }
     @objc func words() { NSWorkspace.shared.open(folder.appendingPathComponent("ignore.txt")) }
     @objc func wrong() {
         if !FileManager.default.fileExists(atPath: wrongFile.path) {

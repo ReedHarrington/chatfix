@@ -39,6 +39,8 @@ keyboard, and some companies block apps that do.
 A word you take back three times is left alone from then on. The **Abc** menu has
 Pause, the switch for whole sentences, and your list of words to leave alone, such
 as names. Choose Pause and Resume after changing that list.
+**Hide this icon** takes Abc off the menu bar while ChatFix keeps working; open
+ChatFix from the Applications folder to bring it back.
 
 ## Privacy
 

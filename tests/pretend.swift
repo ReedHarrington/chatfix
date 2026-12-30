@@ -97,6 +97,11 @@ func runPretend() {
         fresh(1, notchID, text: "old note "); await go("teh new adn good part"); await nap(1.8)
         check("notch: adding to an old note", mac.boxes[1]!.text) { $0.lowercased() == "old note the new and good part" }
         check("which notch boxes", "\([isNotchBox("AXTextArea", nil), isNotchBox("AXTextField", "Ask Claude something"), isNotchBox("AXTextField", "Find a song to add"), isNotchBox("AXTextField", nil), isNotchBox("AXButton", nil)])") { $0 == "[true, true, false, false, false]" }
+        let ui = App()      // the icon is hidden again before it can be drawn
+        ui.hideIcon(); let hid = !ui.item.isVisible && settings.bool(forKey: "hideIcon")
+        _ = ui.applicationShouldHandleReopen(NSApplication.shared, hasVisibleWindows: false); let back = ui.item.isVisible && !settings.bool(forKey: "hideIcon")
+        ui.hideIcon(); NSStatusBar.system.removeStatusItem(ui.item); settings.removePersistentDomain(forName: "local.chatfix.test")
+        check("icon hides, and comes back on reopening", "\(hid) \(back)") { $0 == "true true" }
         check("keyboard never stuck", "\(injecting) \(held.count)") { $0 == "0 0" }
         print("failed: \(failed)"); exit(failed == 0 ? 0 : 1)
     }

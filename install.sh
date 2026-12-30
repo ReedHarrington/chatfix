@@ -4,7 +4,7 @@
 #   --no-start   build and copy the files only
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION=9
+VERSION=10
 stop() { echo "ChatFix was not installed: $1" >&2; exit 1; }
 
 [ "$(uname -m)" = arm64 ] || stop "it needs a Mac with an Apple chip (M1 or later)."
@@ -62,7 +62,7 @@ echo "Installed in $apps."
 [ $start = yes ] || exit 0
 for _ in 1 2 3 4 5; do launchctl bootstrap "gui/$UID" "$agent" 2>/dev/null && break; sleep 1; done
 launchctl print "gui/$UID/local.chatfix" >/dev/null 2>&1 || stop "the files are in place, but it did not start. Log out and in again."
-echo "ChatFix is running (Abc in the menu bar)."
+echo "ChatFix is running (Abc in the menu bar, unless you hid it)."
 echo "Last step: System Settings > Privacy & Security > Accessibility"
 echo "(called \"Device Control and Data Access\" on newer systems): turn on ChatFix."
 echo "If ChatFix is listed more than once, the ones already on are old: turn on the one that is off."
